@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">TürkmenPUBG</string>
+    <string name="tagline">PUBG UC we Obzor Söwda Platformasy</string>
+    <string name="sign_in_with_google">Google bilen giriş et</string>
+    <string name="nav_market">Bazar</string>
+    <string name="nav_orders">Sargytlar</string>
+    <string name="nav_seller">Satyjy</string>
+    <string name="nav_profile">Profil</string>
+    <string name="create_listing">Bildiriş goş</string>
+    <string name="buy_now">Satyn al</string>
+    <string name="error_generic">Ýalňyşlyk ýüze çykdy. Täzeden synanyşyň.</string>
+</resources>

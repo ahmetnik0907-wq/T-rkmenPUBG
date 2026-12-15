@@ -1,0 +1,6 @@
+{
+  "name": "TürkmenPUBG",
+  "description": "PUBG UC paketleri we hasap obzor bildirişleri üçin söwda platformasy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

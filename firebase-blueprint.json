@@ -1,0 +1,372 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile and saved checkout preferences for an authenticated marketplace user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID matching document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown on seller listings and orders."
+        },
+        "sellerTag": {
+          "type": "string",
+          "description": "Short seller handle."
+        },
+        "pubgPlayerId": {
+          "type": "string",
+          "description": "Optional saved PUBG Player ID for fast UC top-up checkout."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "sellerTag", "createdAt", "updatedAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "A marketplace listing bookmarked by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "listingId": {
+          "type": "string",
+          "description": "Referenced listing document ID matching this document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when favorited (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["listingId", "createdAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "A PUBG UC pack or PUBG account showcase (Obzor) listing published by a seller.",
+      "type": "object",
+      "properties": {
+        "sellerId": {
+          "type": "string",
+          "description": "UID of the seller who published the listing."
+        },
+        "sellerName": {
+          "type": "string",
+          "description": "Public display name of the seller."
+        },
+        "listingType": {
+          "type": "string",
+          "enum": ["UC_PACK", "OBZOR"],
+          "description": "Category of the listing."
+        },
+        "title": {
+          "type": "string",
+          "description": "Listing headline."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of UC delivery or account inventory."
+        },
+        "priceTry": {
+          "type": "number",
+          "description": "Listing price in TMT."
+        },
+        "ucAmount": {
+          "type": "integer",
+          "description": "UC amount for UC_PACK or bonus UC balance on OBZOR account."
+        },
+        "serverRegion": {
+          "type": "string",
+          "enum": ["GLOBAL", "TR", "EU", "KRJP"],
+          "description": "Supported PUBG server region."
+        },
+        "deliverySpeed": {
+          "type": "string",
+          "enum": ["INSTANT", "FAST_15M", "MANUAL"],
+          "description": "Expected delivery speed."
+        },
+        "accountLevel": {
+          "type": "integer",
+          "description": "In-game account level for OBZOR listings."
+        },
+        "mythicCount": {
+          "type": "integer",
+          "description": "Number of mythic outfits/items for OBZOR listings."
+        },
+        "rankTier": {
+          "type": "string",
+          "description": "Current or peak rank tier for OBZOR listings."
+        },
+        "highlightSkins": {
+          "type": "array",
+          "description": "Array of up to 6 key skin or item tags."
+        },
+        "customImages": {
+          "type": "array",
+          "description": "Optional array of up to 3 compressed base64 JPEG screenshot strings uploaded by the seller."
+        },
+        "showcaseImageKey": {
+          "type": "string",
+          "enum": ["uc_crate", "obzor_mythic", "obzor_glacier"],
+          "description": "Visual artwork preset key for the listing card."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "PAUSED", "SOLD"],
+          "description": "Visibility and availability status."
+        },
+        "stockCount": {
+          "type": "integer",
+          "description": "Available quantity."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "sellerId",
+        "sellerName",
+        "listingType",
+        "title",
+        "description",
+        "priceTry",
+        "ucAmount",
+        "serverRegion",
+        "deliverySpeed",
+        "accountLevel",
+        "mythicCount",
+        "rankTier",
+        "highlightSkins",
+        "showcaseImageKey",
+        "status",
+        "stockCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A purchase order placed by a buyer for a UC pack or Obzor listing.",
+      "type": "object",
+      "properties": {
+        "buyerId": {
+          "type": "string",
+          "description": "UID of the buyer."
+        },
+        "buyerName": {
+          "type": "string",
+          "description": "Display name of the buyer."
+        },
+        "sellerId": {
+          "type": "string",
+          "description": "UID of the seller."
+        },
+        "sellerName": {
+          "type": "string",
+          "description": "Display name of the seller."
+        },
+        "listingId": {
+          "type": "string",
+          "description": "Referenced listing document ID."
+        },
+        "listingTitle": {
+          "type": "string",
+          "description": "Snapshot of listing title at order time."
+        },
+        "listingType": {
+          "type": "string",
+          "enum": ["UC_PACK", "OBZOR"],
+          "description": "Type of purchased listing."
+        },
+        "ucAmount": {
+          "type": "integer",
+          "description": "UC amount per unit."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Purchased quantity."
+        },
+        "totalPriceTry": {
+          "type": "number",
+          "description": "Total order amount in TMT."
+        },
+        "pubgPlayerId": {
+          "type": "string",
+          "description": "Target PUBG Player ID for UC delivery or buyer contact ID."
+        },
+        "buyerNote": {
+          "type": "string",
+          "description": "Optional note from buyer."
+        },
+        "deliveryInfo": {
+          "type": "string",
+          "description": "Seller delivery confirmation or transfer note."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "PROCESSING", "DELIVERED", "COMPLETED", "CANCELLED"],
+          "description": "Order fulfillment status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order placement (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status change (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "buyerId",
+        "buyerName",
+        "sellerId",
+        "sellerName",
+        "listingId",
+        "listingTitle",
+        "listingType",
+        "ucAmount",
+        "quantity",
+        "totalPriceTry",
+        "pubgPlayerId",
+        "buyerNote",
+        "deliveryInfo",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderMessage": {
+      "title": "OrderMessage",
+      "description": "Real-time chat message between buyer and seller inside a specific order.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Parent order document ID."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "UID of the message sender."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display name of the sender."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Two-element list containing buyerId and sellerId for local security rule evaluation."
+        },
+        "text": {
+          "type": "string",
+          "description": "Chat message body."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of message creation (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["orderId", "senderId", "senderName", "memberUids", "text", "createdAt"]
+    },
+    "SellerReview": {
+      "title": "SellerReview",
+      "description": "Buyer rating and review submitted for a completed order.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Completed order document ID matching this review document ID."
+        },
+        "listingId": {
+          "type": "string",
+          "description": "Listing document ID associated with the order."
+        },
+        "listingTitle": {
+          "type": "string",
+          "description": "Title of the purchased listing."
+        },
+        "buyerId": {
+          "type": "string",
+          "description": "UID of the buyer submitting the review."
+        },
+        "buyerName": {
+          "type": "string",
+          "description": "Display name of the buyer."
+        },
+        "sellerId": {
+          "type": "string",
+          "description": "UID of the reviewed seller."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating between 1 and 5."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional written review comment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when review was submitted (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "orderId",
+        "listingId",
+        "listingTitle",
+        "buyerId",
+        "buyerName",
+        "sellerId",
+        "rating",
+        "comment",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and saved PUBG Player IDs."
+    },
+    "/users/{userId}/favorites/{listingId}": {
+      "schema": { "$ref": "#/entities/Favorite" },
+      "description": "User-saved favorite marketplace listings."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Publicly browsable active UC packs and Obzor account listings."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Purchase orders visible only to the buyer and seller."
+    },
+    "/orders/{orderId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/OrderMessage" },
+      "description": "Private order-scoped chat messages between buyer and seller."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/SellerReview" },
+      "description": "Verified buyer reviews linked to completed orders."
+    }
+  }
+}

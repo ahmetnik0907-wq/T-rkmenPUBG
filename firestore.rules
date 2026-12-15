@@ -1,0 +1,324 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default-deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 50 &&
+             data.sellerTag is string && data.sellerTag.size() >= 2 && data.sellerTag.size() <= 32 &&
+             (!('pubgPlayerId' in data) || (data.pubgPlayerId is string && data.pubgPlayerId.size() <= 30)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomImages(data) {
+      return !('customImages' in data) || (
+        data.customImages is list &&
+        data.customImages.size() <= 3 &&
+        (data.customImages.size() < 1 || (data.customImages[0] is string && data.customImages[0].size() <= 180000)) &&
+        (data.customImages.size() < 2 || (data.customImages[1] is string && data.customImages[1].size() <= 180000)) &&
+        (data.customImages.size() < 3 || (data.customImages[2] is string && data.customImages[2].size() <= 180000))
+      );
+    }
+
+    function isValidListing(data) {
+      return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 50 &&
+             data.listingType in ['UC_PACK', 'OBZOR'] &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 80 &&
+             data.description is string && data.description.size() <= 500 &&
+             (data.priceTry is number) && data.priceTry > 0 && data.priceTry <= 100000 &&
+             data.ucAmount is int && data.ucAmount >= 0 && data.ucAmount <= 1000000 &&
+             data.serverRegion in ['GLOBAL', 'TR', 'EU', 'KRJP'] &&
+             data.deliverySpeed in ['INSTANT', 'FAST_15M', 'MANUAL'] &&
+             data.accountLevel is int && data.accountLevel >= 0 && data.accountLevel <= 150 &&
+             data.mythicCount is int && data.mythicCount >= 0 && data.mythicCount <= 1000 &&
+             data.rankTier is string && data.rankTier.size() <= 40 &&
+             data.highlightSkins is list && data.highlightSkins.size() <= 6 &&
+             (data.highlightSkins.size() == 0 || (data.highlightSkins[0] is string && data.highlightSkins[0].size() <= 40)) &&
+             isValidCustomImages(data) &&
+             data.showcaseImageKey in ['uc_crate', 'obzor_mythic', 'obzor_glacier'] &&
+             data.status in ['ACTIVE', 'PAUSED', 'SOLD'] &&
+             data.stockCount is int && data.stockCount >= 0 && data.stockCount <= 9999 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOrder(data) {
+      return data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+             data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 50 &&
+             data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 50 &&
+             data.listingId is string && isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 3 && data.listingTitle.size() <= 80 &&
+             data.listingType in ['UC_PACK', 'OBZOR'] &&
+             data.ucAmount is int && data.ucAmount >= 0 && data.ucAmount <= 1000000 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 20 &&
+             (data.totalPriceTry is number) && data.totalPriceTry > 0 && data.totalPriceTry <= 2000000 &&
+             data.pubgPlayerId is string && data.pubgPlayerId.size() >= 3 && data.pubgPlayerId.size() <= 40 &&
+             data.buyerNote is string && data.buyerNote.size() <= 300 &&
+             data.deliveryInfo is string && data.deliveryInfo.size() <= 300 &&
+             data.status in ['PENDING', 'PROCESSING', 'DELIVERED', 'COMPLETED', 'CANCELLED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOrderMessage(data) {
+      return data.orderId is string && isValidId(data.orderId) &&
+             data.senderId is string && data.senderId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 50 &&
+             data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             request.auth.uid in data.memberUids &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSellerReview(data) {
+      return data.orderId is string && isValidId(data.orderId) &&
+             data.listingId is string && isValidId(data.listingId) &&
+             data.listingTitle is string && data.listingTitle.size() >= 3 && data.listingTitle.size() <= 80 &&
+             data.buyerId is string && data.buyerId == request.auth.uid &&
+             data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 50 &&
+             data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerId != data.buyerId &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() <= 300 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 1. User profiles & Favorites: strictly private per user
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'sellerTag', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'sellerTag', 'pubgPlayerId', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'sellerTag', 'pubgPlayerId', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /favorites/{listingId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(listingId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['listingId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['listingId', 'createdAt']) &&
+                         incoming().listingId == listingId &&
+                         isValidTimestamp(incoming().createdAt);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(listingId) && request.auth.uid == userId;
+      }
+    }
+
+    // 2. Marketplace listings: active listings readable by signed-in users; seller owns all mutations
+    match /listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) &&
+                    (existing().status == 'ACTIVE' || existing().sellerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().status == 'ACTIVE' || existing().sellerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'sellerId', 'sellerName', 'listingType', 'title', 'description',
+                         'priceTry', 'ucAmount', 'serverRegion', 'deliverySpeed',
+                         'accountLevel', 'mythicCount', 'rankTier', 'highlightSkins',
+                         'showcaseImageKey', 'status', 'stockCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'sellerId', 'sellerName', 'listingType', 'title', 'description',
+                         'priceTry', 'ucAmount', 'serverRegion', 'deliverySpeed',
+                         'accountLevel', 'mythicCount', 'rankTier', 'highlightSkins',
+                         'customImages', 'showcaseImageKey', 'status', 'stockCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidListing(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       existing().sellerId == request.auth.uid &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidListing(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'sellerName', 'title', 'description', 'priceTry', 'ucAmount',
+                         'serverRegion', 'deliverySpeed', 'accountLevel', 'mythicCount',
+                         'rankTier', 'highlightSkins', 'customImages', 'showcaseImageKey',
+                         'status', 'stockCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(listingId) && existing().sellerId == request.auth.uid;
+    }
+
+    // 3. Orders & Order Chat Messages: visible only to buyer and seller
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) &&
+                    (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().buyerId == request.auth.uid || existing().sellerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().deliveryInfo == '' &&
+                       incoming().keys().hasAll([
+                         'buyerId', 'buyerName', 'sellerId', 'sellerName', 'listingId',
+                         'listingTitle', 'listingType', 'ucAmount', 'quantity',
+                         'totalPriceTry', 'pubgPlayerId', 'buyerNote', 'deliveryInfo',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'buyerId', 'buyerName', 'sellerId', 'sellerName', 'listingId',
+                         'listingTitle', 'listingType', 'ucAmount', 'quantity',
+                         'totalPriceTry', 'pubgPlayerId', 'buyerNote', 'deliveryInfo',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidOrder(incoming()) &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().listingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'ACTIVE' &&
+                       get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerId == incoming().sellerId;
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().listingId == existing().listingId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status != 'COMPLETED' &&
+                       existing().status != 'CANCELLED' &&
+                       (
+                         (
+                           existing().sellerId == request.auth.uid &&
+                           (incoming().status == 'PROCESSING' || incoming().status == 'DELIVERED') &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliveryInfo', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().sellerId == request.auth.uid &&
+                           (existing().status == 'PENDING' || existing().status == 'PROCESSING') &&
+                           incoming().status == 'CANCELLED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliveryInfo', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().buyerId == request.auth.uid &&
+                           existing().status == 'DELIVERED' &&
+                           incoming().status == 'COMPLETED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().buyerId == request.auth.uid &&
+                           existing().status == 'PENDING' &&
+                           incoming().status == 'CANCELLED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(orderId) && isValidId(messageId) &&
+                      (request.auth.uid in existing().memberUids);
+
+        allow list: if isSignedIn() && isValidId(orderId) &&
+                       (request.auth.uid in existing().memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(orderId) &&
+                         isValidId(messageId) &&
+                         incoming().orderId == orderId &&
+                         incoming().keys().hasAll([
+                           'orderId', 'senderId', 'senderName', 'memberUids', 'text', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'orderId', 'senderId', 'senderName', 'memberUids', 'text', 'createdAt'
+                         ]) &&
+                         isValidOrderMessage(incoming()) &&
+                         exists(/databases/$(database)/documents/orders/$(orderId)) &&
+                         (
+                           request.auth.uid == get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId ||
+                           request.auth.uid == get(/databases/$(database)/documents/orders/$(orderId)).data.sellerId
+                         ) &&
+                         incoming().memberUids.hasAll([
+                           get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId,
+                           get(/databases/$(database)/documents/orders/$(orderId)).data.sellerId
+                         ]);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 4. Seller Reviews: verified buyers can submit 1 immutable review per COMPLETED order
+    match /reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId) &&
+                    existing().rating >= 1 && existing().rating <= 5;
+
+      allow list: if isSignedIn() && existing().rating >= 1;
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       incoming().orderId == reviewId &&
+                       incoming().keys().hasAll([
+                         'orderId', 'listingId', 'listingTitle', 'buyerId',
+                         'buyerName', 'sellerId', 'rating', 'comment', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'orderId', 'listingId', 'listingTitle', 'buyerId',
+                         'buyerName', 'sellerId', 'rating', 'comment', 'createdAt'
+                       ]) &&
+                       isValidSellerReview(incoming()) &&
+                       exists(/databases/$(database)/documents/orders/$(reviewId)) &&
+                       get(/databases/$(database)/documents/orders/$(reviewId)).data.buyerId == request.auth.uid &&
+                       get(/databases/$(database)/documents/orders/$(reviewId)).data.sellerId == incoming().sellerId &&
+                       get(/databases/$(database)/documents/orders/$(reviewId)).data.listingId == incoming().listingId &&
+                       get(/databases/$(database)/documents/orders/$(reviewId)).data.status == 'COMPLETED';
+
+      allow update, delete: if false;
+    }
+  }
+}
