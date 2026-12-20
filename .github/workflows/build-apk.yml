@@ -75,6 +75,27 @@ jobs:
             cp .env.example .env
           fi
 
+      - name: Restore google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+          if [ ! -f app/google-services.json ]; then
+            {
+              echo "## EKSIK DOSYA: app/google-services.json"
+              echo "APK'nin hatasiz derlenmesi ve acilista cokmemesi icin Firebase ayari (app/google-services.json) gereklidir."
+              echo ""
+              echo "1. GitHub: **Settings -> Secrets and variables -> Actions -> New repository secret**"
+              echo "2. Name: GOOGLE_SERVICES_JSON"
+              echo "3. Value: app/google-services.json icerigini yapistirip kaydedin."
+              echo "4. Actions sekmesinden Build Android APK isini yeniden calistirin."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::app/google-services.json eksik. GOOGLE_SERVICES_JSON secret ekleyin."
+            exit 1
+          fi
+
       - name: Build Debug APK
         run: |
           set -o pipefail
