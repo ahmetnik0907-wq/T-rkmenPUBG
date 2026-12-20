@@ -79,20 +79,27 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee build.log
 
       - name: Write build error to Job Summary
         if: failure()
         run: |
           {
             echo "## Build Failure Details"
+            if [ -f app/google-services.json ]; then
+              echo "- app/google-services.json: VAR"
+            else
+              echo "- app/google-services.json: YOK"
+            fi
             echo '```text'
             if [ -f build.log ]; then
-              grep -nE "FAILURE:|What went wrong:|Caused by:|Execution failed|ERROR:|^e: " build.log | head -n 40 || true
-              echo "----- LAST 60 LINES OF build.log -----"
-              tail -n 60 build.log
+              grep -E "^e: |FAILURE:|What went wrong:|Execution failed|ERROR:" build.log \
+                | sed "s|file://$PWD/||g" \
+                | fold -s -w 42 || true
+              echo "-----"
+              tail -n 15 build.log | sed "s|file://$PWD/||g" | fold -s -w 42
             else
-              echo "build.log was not created (failure occurred before Gradle started)."
+              echo "build.log olusmadi."
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
